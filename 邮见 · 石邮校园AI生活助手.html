@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>邮见 · 石邮校园AI生活助手</title>
+<style>
+:root{
+  --green:#0E5B49;
+  --green-deep:#08382C;
+  --green-soft:#1B7A62;
+  --gold:#C8A461;
+  --paper:#F6F2E9;
+  --card:#FFFFFF;
+  --ink:#1A1F1D;
+  --ink-2:#4C5652;
+  --ink-3:#8A938F;
+  --line:#E3DCCB;
+  --radius:18px;
+  --shadow:0 2px 2px rgba(14,91,73,.04), 0 10px 26px rgba(14,91,73,.07);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 520px at 15% -8%, #FFFFFF 0%, rgba(255,255,255,0) 62%),
+    radial-gradient(900px 480px at 100% 0%, #EFE9DA 0%, rgba(239,233,218,0) 60%),
+    var(--paper);
+  color:var(--ink);
+  font-family:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Source Han Sans SC",system-ui,-apple-system,sans-serif;
+  font-size:15px;line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  min-height:100vh;
+}
+.shell{max-width:860px;margin:0 auto;padding:0 16px 40px}
+
+/* ===== 头部 + 导航（sticky，不使用 fixed） ===== */
+.topbar{
+  position:sticky;top:0;z-index:60;
+  background:linear-gradient(160deg,var(--green-deep),var(--green) 58%,var(--green-soft));
+  border-radius:0 0 22px 22px;
+  box-shadow:0 10px 28px rgba(8,56,44,.22);
+  padding:14px 0 0;
+  margin:0 0 18px;
+}
+.tbi{max-width:860px;margin:0 auto;padding:0 16px}
+.brand{display:flex;align-items:center;gap:11px}
+.stamp{
+  width:40px;height:40px;flex:0 0 40px;border-radius:12px;
+  background:linear-gradient(150deg,#E8D6AC,var(--gold));
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 4px 10px rgba(0,0,0,.18);
+}
+.stamp svg{width:22px;height:22px;display:block}
+.brand-txt span{display:block}
+.b-name{color:#fff;font-size:17px;font-weight:700;letter-spacing:.5px;line-height:1.3}
+.b-sub{color:rgba(255,255,255,.72);font-size:11.5px;letter-spacing:1.6px}
+.tabs{display:flex;gap:6px;margin-top:13px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  flex:0 0 auto;border:0;background:rgba(255,255,255,.1);
+  color:rgba(255,255,255,.8);font-size:13.5px;font-weight:500;
+  padding:9px 15px;border-radius:11px 11px 0 0;cursor:pointer;
+  font-family:inherit;transition:.18s;
+}
+.tab.on{background:var(--paper);color:var(--green-deep);font-weight:700}
+
+/* ===== 通用 ===== */
+.view{display:none;animation:fade .28s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:14px;border:1px solid rgba(227,220,203,.7)}
+.card-t{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--green-deep);margin:0 0 4px}
+.card-t i{width:5px;height:15px;border-radius:3px;background:var(--gold);display:block}
+.hint{font-size:12.5px;color:var(--ink-3);line-height:1.6;margin:6px 0 0}
+.eye{font-size:11px;letter-spacing:1.4px;color:var(--gold);font-weight:700;text-transform:uppercase}
+
+/* ===== 视图一：对话 ===== */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 210px);min-height:430px}
+.chat-log{flex:1;overflow-y:auto;padding:2px 2px 10px;scroll-behavior:smooth}
+.msg{display:flex;gap:9px;margin-bottom:14px;align-items:flex-start}
+.msg .av{
+  width:30px;height:30px;flex:0 0 30px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  font-size:12px;font-weight:700;margin-top:2px;
+}
+.av-bot{background:linear-gradient(150deg,var(--green),var(--green-soft));color:#fff}
+.av-me{background:#EDE6D4;color:var(--green-deep)}
+.bub{
+  max-width:80%;padding:12px 14px;border-radius:4px 14px 14px 14px;
+  background:var(--card);box-shadow:var(--shadow);font-size:14.5px;line-height:1.72;
+  white-space:pre-wrap;word-break:break-word;
+}
+.bub b{color:var(--green);font-weight:700}
+.msg.me{flex-direction:row-reverse}
+.msg.me .bub{background:linear-gradient(150deg,var(--green),var(--green-soft));color:#fff;border-radius:14px 4px 14px 14px;box-shadow:0 8px 20px rgba(14,91,73,.22)}
+.msg.me .bub b{color:#FFE7B8}
+.dots span{display:inline-block;width:6px;height:6px;margin-right:4px;border-radius:50%;background:var(--ink-3);animation:bl 1.1s infinite}
+.dots span:nth-child(2){animation-delay:.18s}.dots span:nth-child(3){animation-delay:.36s;margin-right:0}
+@keyframes bl{0%,60%,100%{opacity:.25;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
+.suggest{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}
+.suggest::-webkit-scrollbar{display:none}
+.chip{
+  flex:0 0 auto;border:1px solid var(--line);background:#fff;color:var(--ink-2);
+  font-size:12.5px;padding:7px 13px;border-radius:99px;cursor:pointer;font-family:inherit;transition:.15s;
+}
+.chip:hover{border-color:var(--green-soft);color:var(--green)}
+.composer{display:flex;gap:9px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:15px;padding:7px 7px 7px 15px;box-shadow:var(--shadow)}
+.composer input{flex:1;border:0;outline:0;font-size:14.5px;font-family:inherit;color:var(--ink);background:transparent;min-width:0}
+.composer input::placeholder{color:#B4BBB7}
+.send{
+  border:0;width:38px;height:38px;flex:0 0 38px;border-radius:11px;cursor:pointer;
+  background:linear-gradient(150deg,var(--green),var(--green-soft));color:#fff;
+  display:flex;align-items:center;justify-content:center;transition:.15s;
+}
+.send:active{transform:scale(.94)}
+
+/* ===== 视图二：规划 ===== */
+.form-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px dashed var(--line)}
+.form-row:last-of-type{border-bottom:0}
+.form-row label{font-size:14px;color:var(--ink-2);flex:1;min-width:0}
+.form-row input[type=time],.form-row input[type=number],.form-row select{
+  border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:14px;font-family:inherit;
+  color:var(--ink);background:#FCFAF4;outline:0;width:118px;text-align:center;
+}
+.form-row input:focus,.form-row select:focus{border-color:var(--green-soft);background:#fff}
+.switch{position:relative;width:46px;height:26px;flex:0 0 46px}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch i{position:absolute;inset:0;background:#DDD6C6;border-radius:99px;transition:.2s;cursor:pointer}
+.switch i:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch input:checked + i{background:var(--green-soft)}
+.switch input:checked + i:before{transform:translateX(20px)}
+.btn-main{
+  width:100%;border:0;border-radius:13px;padding:14px;margin-top:14px;cursor:pointer;
+  background:linear-gradient(150deg,var(--green-deep),var(--green-soft));color:#fff;
+  font-size:15px;font-weight:600;font-family:inherit;letter-spacing:.5px;
+  box-shadow:0 10px 22px rgba(14,91,73,.22);transition:.16s;
+}
+.btn-main:active{transform:translateY(1px);box-shadow:0 4px 12px rgba(14,91,73,.2)}
+.sum-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:2px}
+.sum-cell{background:#FCFAF4;border:1px solid var(--line);border-radius:13px;padding:12px 8px;text-align:center}
+.sum-cell strong{display:block;font-size:19px;color:var(--green);font-weight:700;line-height:1.3}
+.sum-cell span{font-size:11.5px;color:var(--ink-3)}
+.day{margin-bottom:12px;border-left:3px solid var(--line);padding-left:13px}
+.day.hi{border-left-color:var(--gold)}
+.day-h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:7px}
+.day-h strong{font-size:14.5px;color:var(--green-deep)}
+.day-h em{font-style:normal;font-size:11.5px;color:var(--ink-3)}
+.slot{display:flex;gap:10px;align-items:flex-start;padding:5px 0}
+.slot time{flex:0 0 92px;font-size:12.5px;color:var(--ink-3);font-variant-numeric:tabular-nums;padding-top:1px}
+.slot .k{width:3px;border-radius:2px;flex:0 0 3px;align-self:stretch;margin:3px 0}
+.k.study{background:var(--green-soft)}.k.class{background:#8B7BD6}.k.life{background:var(--gold)}
+.k.sport{background:#4FA3C7}.k.free{background:#D9D2C1}
+.slot .lbl{flex:1;font-size:13.5px;color:var(--ink-2);min-width:0}
+.slot .lbl small{display:block;font-size:11.5px;color:var(--ink-3);line-height:1.5}
+.pomo{display:flex;align-items:center;gap:14px;margin-top:6px}
+.pomo-clock{
+  font-variant-numeric:tabular-nums;font-size:32px;font-weight:700;color:var(--green-deep);
+  letter-spacing:1px;line-height:1;
+}
+.pomo-btns{display:flex;gap:8px}
+.btn-sm{
+  border:1px solid var(--line);background:#FCFAF4;color:var(--ink-2);border-radius:10px;
+  padding:8px 14px;font-size:13px;font-family:inherit;cursor:pointer;
+}
+.btn-sm.go{background:var(--green);border-color:var(--green);color:#fff}
+.btn-sm:active{transform:scale(.97)}
+
+/* ===== 视图三：文案 ===== */
+.field{margin-bottom:13px}
+.field label{display:block;font-size:13px;color:var(--ink-2);margin-bottom:6px;font-weight:500}
+.field input,.field textarea,.field select{
+  width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 13px;font-size:14px;
+  font-family:inherit;color:var(--ink);background:#FCFAF4;outline:0;resize:vertical;
+}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--green-soft);background:#fff}
+.field textarea{min-height:66px;line-height:1.6}
+.seg{display:flex;gap:7px;flex-wrap:wrap}
+.seg button{
+  flex:1;min-width:76px;border:1px solid var(--line);background:#FCFAF4;color:var(--ink-2);
+  border-radius:11px;padding:9px 6px;font-size:13px;font-family:inherit;cursor:pointer;transition:.15s;
+}
+.seg button.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.out{background:#FCFAF4;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:12px;padding:13px 15px;margin-bottom:11px;position:relative}
+.out-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.out-h span{font-size:11px;letter-spacing:1.2px;color:var(--gold);font-weight:700}
+.copy{border:0;background:transparent;color:var(--green-soft);font-size:12px;font-family:inherit;cursor:pointer;padding:2px 4px}
+.out p{margin:0;font-size:14px;line-height:1.78;white-space:pre-wrap;color:var(--ink)}
+
+/* ===== 视图四：关于 ===== */
+.kv{display:flex;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.kv:last-child{border-bottom:0}
+.kv b{flex:0 0 88px;font-weight:500;color:var(--ink-3)}
+.kv span{flex:1;color:var(--ink);min-width:0}
+.li{display:flex;gap:9px;margin:9px 0;font-size:13.5px;line-height:1.7;color:var(--ink-2)}
+.li em{font-style:normal;flex:0 0 18px;color:var(--gold);font-weight:700}
+.tagline{font-size:12px;color:var(--ink-3);text-align:center;margin:22px 0 0;letter-spacing:.6px}
+@media (max-width:420px){
+  .chat-wrap{height:calc(100vh - 232px)}
+  .slot time{flex:0 0 80px;font-size:12px}
+  .pomo-clock{font-size:28px}
+}
+</style>
+</head>
+<body>
+
+  <!-- ===== 头部与导航 ===== -->
+  <header class="topbar">
+    <div class="tbi">
+    <div class="brand">
+      <div class="stamp" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#08382C" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2.5" y="5" width="19" height="14" rx="2.6"></rect>
+          <path d="M3 7l9 6.2L21 7"></path>
+        </svg>
+      </div>
+      <div class="brand-txt">
+        <span class="b-name">邮见 · 校园AI生活助手</span>
+        <span class="b-sub">SHIYOU · AI CAMPUS LIFE</span>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab on" data-view="chat"><span>问我</span></button>
+      <button class="tab" data-view="plan"><span>作息</span></button>
+      <button class="tab" data-view="create"><span>文案</span></button>
+      <button class="tab" data-view="about"><span>关于</span></button>
+    </nav>
+    </div>
+  </header>
+
+  <div class="shell">
+
+  <!-- ===== 视图：问我 ===== -->
+  <section class="view on" id="view-chat">
+    <div class="chat-wrap">
+      <div class="chat-log" id="chatLog"></div>
+      <div class="suggest" id="suggest"></div>
+      <form class="composer" id="chatForm" autocomplete="off">
+        <input id="chatInput" type="text" placeholder="问点什么，比如：大一怎么安排时间？" aria-label="输入问题">
+        <button class="send" type="submit" aria-label="发送">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12h15"></path><path d="M13 6l6 6-6 6"></path>
+          </svg>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ===== 视图：作息 ===== -->
+  <section class="view" id="view-plan">
+    <div class="card">
+      <div class="card-t"><i></i><span>生成我的一周作息</span></div>
+      <p class="hint">填 5 个参数，自动排出一周时间块：学习时长按 45 分钟一段分配，课程日自动给上午让位。</p>
+      <div class="form-row"><label for="pWake">起床时间</label><input id="pWake" type="time" value="06:50"></div>
+      <div class="form-row"><label for="pSleep">就寝时间</label><input id="pSleep" type="time" value="23:00"></div>
+      <div class="form-row"><label for="pStudy">每日目标学习时长</label><input id="pStudy" type="number" value="180" min="60" max="420" step="30"></div>
+      <div class="form-row"><label for="pClass">工作日是否早八</label>
+        <span class="switch"><input id="pClass" type="checkbox" checked><i></i></span>
+      </div>
+      <div class="form-row"><label for="pSport">每周运动天数</label>
+        <select id="pSport"><option value="7">每天</option><option value="4" selected>4 天</option><option value="3">3 天</option><option value="0">先不排</option></select>
+      </div>
+      <button class="btn-main" id="btnPlan">开始排表</button>
+    </div>
+
+    <div class="card" id="planOut" style="display:none">
+      <div class="card-t"><i></i><span>本周时间表</span></div>
+      <div class="sum-strip" id="sumStrip"></div>
+      <div id="dayList" style="margin-top:16px"></div>
+      <p class="hint">时间块为建议值，实际以课表、实验和社团安排为准，长按不生效，直接手动改纸上版即可。</p>
+    </div>
+
+    <div class="card">
+      <div class="card-t"><i></i><span>配套番茄钟</span></div>
+      <p class="hint">25 分钟专注 + 5 分钟休息，页面刷新前一直有效。</p>
+      <div class="pomo">
+        <div class="pomo-clock" id="pomoClock">25:00</div>
+        <div class="pomo-btns">
+          <button class="btn-sm go" id="pomoGo">开始</button>
+          <button class="btn-sm" id="pomoReset">归零</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 视图：文案 ===== -->
+  <section class="view" id="view-create">
+    <div class="card">
+      <div class="card-t"><i></i><span>校园文案工坊</span></div>
+      <p class="hint">选场景、填关键词，一次给你三版长短不同的稿子，可直接复制到群消息或朋友圈。</p>
+      <div class="field" style="margin-top:14px">
+        <label>场景</label>
+        <div class="seg" id="sceneSeg">
+          <button class="on" data-scene="recruit">社团招新</button>
+          <button data-scene="event">活动预告</button>
+          <button data-scene="lost">失物招领</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="kwInput">关键词（用逗号或空格隔开）</label>
+        <textarea id="kwInput" placeholder="例：人工智能协会，招新，10月20日，一食堂门口">人工智能协会，招新，10月20日，一食堂门口</textarea>
+      </div>
+      <div class="field">
+        <label>语气</label>
+        <div class="seg" id="toneSeg">
+          <button class="on" data-tone="warm">活泼</button>
+          <button data-tone="formal">正式</button>
+          <button data-tone="lite">文艺</button>
+        </div>
+      </div>
+      <button class="btn-main" id="btnCreate">生成文案</button>
+    </div>
+    <div class="card" id="createOut" style="display:none">
+      <div class="card-t"><i></i><span>生成结果</span></div>
+      <div id="createList" style="margin-top:10px"></div>
+      <p class="hint">模板由本地词库拼装，不联网、不上传，可以反复换关键词重生成。</p>
+    </div>
+  </section>
+
+  <!-- ===== 视图：关于 ===== -->
+  <section class="view" id="view-about">
+    <div class="card">
+      <span class="eye">作品说明</span>
+      <div class="card-t" style="margin-top:6px"><i></i><span>邮见：一个不联网也能用的校园AI助手</span></div>
+      <p class="hint" style="font-size:13px">
+        校园里最常见的问题是“信息在群里、答案在人脑里”。邮见把问答、作息规划、日常文案三件高频小事
+        收进一个网页：打开就能用，不装 App、不填手机号、不联网也能跑，所有输入都留在本机。
+      </p>
+    </div>
+
+    <div class="card">
+      <div class="card-t"><i></i><span>作品信息</span></div>
+      <div class="kv"><b>作品名称</b><span>邮见 · 石邮校园AI生活助手</span></div>
+      <div class="kv"><b>作品类别</b><span>大学生网络文化节 · 数智新技艺（AI应用）</span></div>
+      <div class="kv"><b>作者</b><span>王浩冉</span></div>
+      <div class="kv"><b>推荐单位</b><span>石家庄邮电职业技术学院 大数据与人工智能学院</span></div>
+      <div class="kv"><b>专业班级</b><span>人工智能技术应用 2602 班</span></div>
+      <div class="kv"><b>形态</b><span>单文件 Web 应用（HTML + 原生 JS，约 40KB，可离线运行）</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-t"><i></i><span>技术实现</span></div>
+      <div class="li"><em>1</em><span><b>本地知识检索（轻量 RAG）</b>：知识库按主题打标签，问题先做去标点、二元切分，再用关键词权重打分排序，取最高分条目作答；低于阈值直接说“不知道”，不硬编答案。</span></div>
+      <div class="li"><em>2</em><span><b>约束式生成</b>：作息表用“固定块 + 弹性块”的时长分配算法，把清醒时间扣掉洗漱、三餐、午休、运动后按 45 分钟一段切分到上午、下午、晚间，课程日自动让出上午。</span></div>
+      <div class="li"><em>3</em><span><b>模板拼装</b>：文案工坊把关键词填进场景模板，按语气切换句式和表情，短、中、长三版一次生成。</span></div>
+      <div class="li"><em>4</em><span><b>零依赖、零后端</b>：没有服务器、没有账号体系、没有埋点，双击文件即可运行，断网、老手机都能打开。</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-t"><i></i><span>为什么这样做</span></div>
+      <div class="li"><em>·</em><span>大一新生最容易踩的坑不是不会查，而是不知道去哪查。把答案做成“问一句就有”，比再发一份 PDF 有用。</span></div>
+      <div class="li"><em>·</em><span>校园网络时好时坏，离线可用是刚需，不是炫技。</span></div>
+      <div class="li"><em>·</em><span>学生数据敏感。全部本地计算，意味着“用了AI”和“没有上传任何个人信息”可以同时成立。</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-t"><i></i><span>使用说明与边界</span></div>
+      <div class="li"><em>1</em><span>四个页签分别是问答、作息、文案和本页。手机上建议加入桌面书签，全屏使用。</span></div>
+      <div class="li"><em>2</em><span><b>知识库为示例内容</b>：目前收录的是学习方法、专业入门、时间管理、防诈骗等通用条目，不含具体校历、场馆与食堂数据。真实推广时，把 <code>KB</code> 数组换成学生会提供的官方问答即可，无需改动逻辑。</span></div>
+      <div class="li"><em>3</em><span>问答不会假装知道。检索分数不够时它会给三个方向，而不是编一个看起来很像的答案。</span></div>
+      <div class="li"><em>4</em><span>作息表是建议而非课表，冲突时以教务系统为准。</span></div>
+    </div>
+
+    <p class="tagline">邮见 · 让校园里的小问题，问一句就有答案</p>
+  </section>
+
+</div>
+
+<script>
+/* =========================================================
+   邮见 · 石邮校园AI生活助手
+   单文件、零依赖、零后端；所有计算都在本机完成
+   ========================================================= */
+
+/* ---------- 通用工具 ---------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const pad = n => (n < 10 ? '0' + n : '' + n);
+const esc = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+const toMin = t => { const a = String(t).split(':'); return (+a[0]) * 60 + (+a[1] || 0); };
+const toStr = m => { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); };
+
+/* ---------- 路由 ---------- */
+const tabs = $$('#tabs .tab');
+function go(name) {
+  $$('.view').forEach(v => v.classList.remove('on'));
+  const t = $('#view-' + name); if (t) t.classList.add('on');
+  tabs.forEach(b => b.classList.toggle('on', b.dataset.view === name));
+  if (name === 'chat') setTimeout(() => { const l = $('#chatLog'); if (l) l.scrollTop = l.scrollHeight; }, 30);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+tabs.forEach(b => b.addEventListener('click', () => { go(b.dataset.view); if (history.replaceState) history.replaceState(null, '', '#' + b.dataset.view); }));
+
+/* =========================================================
+   视图一：问答引擎
+   ========================================================= */
+
+/* 知识库：每条 = 主题标签 + 触发关键词 + 回答 */
+const KB = [
+  {
+    tag: '时间管理',
+    kw: ['时间', '安排', '规划', '作息', '效率', '拖延', '计划', '一天'],
+    q: '大一怎么安排时间？',
+    a: '大一的坑通常不是“没时间”，是“时间被切碎了”。\n\n给你一个能落地的框架：\n1. 先锁三块整时间——上午 2 小时、下午 1.5 小时、晚上 1 小时，这段时间只做需要动脑的事；\n2. 零碎时间（课间、排队、等电梯）只用来背单词、刷题、看通知，不安排需要进入状态的任务；\n3. 每周留半天什么都不排，用来补欠账和喘气，不然第三周就会崩。\n\n要不要我直接按你的起床和就寝时间排一版？切到「作息」页，填五个参数就有。'
+  },
+  {
+    tag: '学习方法',
+    kw: ['学习', '方法', '记不住', '效率低', '复习', '考试', '期末', '背书', '成绩'],
+    q: '怎么学才记得住？',
+    a: '记不住往往不是脑子问题，是复现次数不够。三个最省力的做法：\n\n1. 学完合上书，用三句话讲一遍刚才学了什么，讲不出来的地方就是真漏洞；\n2. 用「间隔重复」代替熬夜突击：当天、第三天、第七天各回看一次，每次 15 分钟就够；\n3. 做题优先于看视频。看懂 ≠ 会做，卡在第二步才是常态。\n\n期末前四周开始按章节做错题清单，比临时刷题有用得多。'
+  },
+  {
+    tag: '专业入门',
+    kw: ['人工智能', '专业', 'AI', '大模型', '算法', '入门', '学什么', '就业', '方向', '编程'],
+    q: '人工智能专业大一该先学什么？',
+    a: '大一不用急着碰模型，先把地基打实，顺序建议是：\n\n1. 一门编程语言吃透（Python 优先），能独立写完一百行不出错，比会十种语言有用；\n2. 数学别跳：线性代数的矩阵运算、概率里的条件概率，后面全要用；\n3. 学会用工具：把 AI 当同事而不是答案机，让它解释报错、拆解思路，但代码自己敲一遍；\n4. 攒一个能讲清楚的小项目——哪怕只是课表管理，只要能说清“为什么这么做”。\n\n大二再谈框架和竞赛，节奏反而更快。'
+  },
+  {
+    tag: '社团选择',
+    kw: ['社团', '学生会', '组织', '面试', '加入', '部门', '活动', '干事'],
+    q: '要不要加社团，加几个？',
+    a: '一个能练手的 + 一个真心喜欢的，就够了，最多两个。\n\n判断标准很简单：\n· 这个部门有没有“看得见的产出”？写稿、剪片、办活动都算，纯开会不算；\n· 带你的学长学姐会不会给你反馈？只派活不复盘的，成长很慢；\n· 时间成本能不能兜住？每周固定投入超过 8 小时，课业一定受影响。\n\n面试时不用背套话，讲清“我做过什么、我能补你们哪块短板”最有说服力。'
+  },
+  {
+    tag: '宿舍生活',
+    kw: ['宿舍', '室友', '寝室', '矛盾', '相处', '熄灯', '安静', '关系'],
+    q: '和室友作息不一样怎么办？',
+    a: '先解决事，别先解决人。\n\n1. 把冲突具体化：不是“你太吵”，而是“晚上 11 点后键盘声我睡不着”；\n2. 提方案而不是提要求：“能不能换静音键盘，或者 11 点后戴耳机”比“你小声点”有效十倍；\n3. 找一次大家都在的时间说，别在群里发；\n4. 实在谈不拢，可以找辅导员协调换寝，这不是告状，是止损。\n\n大多数矛盾不是恶意，是没人把话说清楚。'
+  },
+  {
+    tag: '饮食作息',
+    kw: ['食堂', '吃饭', '早餐', '外卖', '熬夜', '睡眠', '健康', '运动', '身体'],
+    q: '总是熬夜怎么办？',
+    a: '熬夜多数不是不困，是“报复性清醒”——白天被安排满了，只有夜里属于自己。\n\n三个见效快的调整：\n1. 把就寝时间往前挪 20 分钟，而不是直接定到 11 点，改太快一定反弹；\n2. 睡前 40 分钟离开手机，换成纸质书或拉伸，蓝光是次要的，关键是别再接收新信息；\n3. 早上固定时间起床，哪怕前一晚睡得晚——起床时间稳住了，入睡时间自己会跟上。\n\n连着两周，白天精神会明显不一样。'
+  },
+  {
+    tag: '网络安全',
+    kw: ['诈骗', '骗', '安全', '兼职', '刷单', '贷款', '链接', '账号', '密码', '隐私'],
+    q: '校园里常见的骗局有哪些？',
+    a: '这四类每年开学季都在重复发生：\n\n1. 刷单返利：先给你几十块甜头，再让你垫大额，本金一定拿不回；\n2. 冒充老师/辅导员借钱：头像昵称都能仿，转账前必须打个电话或当面确认；\n3. 兼职押金、培训贷：任何要你先交钱的兼职，直接放弃；\n4. 校园贷、注销校园贷：正规平台不会打电话让你“注销额度”。\n\n另外：验证码、身份证照、银行卡号，永远不发给任何人，包括自称客服的。'
+  },
+  {
+    tag: 'AI素养',
+    kw: ['AI', '人工智能', '豆包', '工具', '写作业', '生成', '提示词', '怎么用'],
+    q: '怎么用 AI 才不算偷懒？',
+    a: '分界线在于：AI 帮你跨过“卡住”，还是帮你跳过“思考”。\n\n可以交给 AI 的：查语法、解释报错、把长文压成提纲、给你三个不同角度的开头、陪练口语。\n自己必须做的：判断它对不对、把结论写成人话、在课堂上讲得出来。\n\n一个自检：交上去的东西，如果老师追问“你为什么这么写”，你答不上来，那就是偷懒了。'
+  },
+  {
+    tag: '校园日常',
+    kw: ['图书馆', '自习', '教室', '快递', '校园卡', '打印', '洗澡', '校历', '放假'],
+    q: '图书馆和自习室怎么抢？',
+    a: '具体开放时间以学校官方通知为准，我这边只有通用经验：\n\n1. 早八前 20 分钟到馆，位置最全；\n2. 期中期末周前一天晚上先把座位约好，别当天赌运气；\n3. 真正需要长时间专注，去人少的楼层或空教室，别在人气最旺的自习区硬撑。\n\n需要精确时间的话，建议看学校公众号或问辅导员，我不猜具体数字。'
+  },
+  {
+    tag: '情绪状态',
+    kw: ['焦虑', '压力', '难受', 'emo', '孤独', '想家', '适应', '迷茫', '心情'],
+    q: '刚来学校不适应怎么办？',
+    a: '大一上学期的不适感是普遍现象，不是你不行。\n\n几个具体动作：\n1. 给自己定一个“最小社交”：每天和一个同学说三句话，食堂拼桌也算；\n2. 建一个固定日程（跑步、图书馆、社团），人被结构托住就不容易慌；\n3. 想家就打电话，别硬扛，也别一晚上打三个；\n4. 如果持续两周以上睡不着、吃不下、什么都提不起兴趣，去学校心理中心，这是正常求助，不是有问题。'
+  },
+  {
+    tag: '邮政文化',
+    kw: ['邮政', '邮电', '学校', '石邮', '校史', '校庆', '传统'],
+    q: '我们学校的特色在哪？',
+    a: '石家庄邮电职业技术学院是邮政系统办学底子很深的一所学校，邮政、通信、金融、信息技术几条线都有积累。\n\n对你所在的专业来说，这个背景其实是优势：邮政和物流体系正在做数字化，智能分拣、路径优化、客服问答、面单识别，全是 AI 能落地的场景。\n\n建议大一大二多留意邮政相关的实习和项目，把技术往“具体行业问题”上靠，比堆技术名词更有辨识度。'
+  },
+  {
+    tag: '工具推荐',
+    kw: ['笔记本', '电脑', '配置', '买', '软件', '工具推荐'],
+    q: '学AI需要什么电脑配置？',
+    a: '大一阶段不用上独显。给你一个够用两年的底线：\n\n· 内存 16G（能上 32G 更好，跑数据时差别明显）；\n· 硬盘 512G 固态起步，代码和数据集很占地方；\n· 处理器近两代 i5 / R5 级别足够；\n· 显卡：本地训练大模型不现实，用云平台更划算，把钱花在内存和屏幕上更值。\n\n真正影响体验的是屏幕和键盘，天天盯着看，别在这上面省。'
+  }
+];
+
+/* 分词 + 打分检索 */
+function normalize(s) {
+  return String(s).toLowerCase().replace(/[\s，。！？、；：""''（）()【】\[\]…—~,.!?;:"'`]/g, '');
+}
+function bigrams(s) {
+  const out = [];
+  for (let i = 0; i < s.length - 1; i++) out.push(s.slice(i, i + 2));
+  return out;
+}
+function retrieve(text) {
+  const q = normalize(text);
+  if (!q) return null;
+  const qb = bigrams(q);
+  let best = null, bestScore = 0;
+  KB.forEach(item => {
+    let score = 0;
+    item.kw.forEach(k => {
+      if (q.indexOf(k) >= 0) score += k.length * 3;          // 关键词命中，权重按词长
+      else if (k.length >= 3 && q.length >= 2) {
+        const kb = bigrams(k);
+        const hit = kb.filter(g => q.indexOf(g) >= 0).length;
+        if (hit) score += hit * 1.2;
+      }
+    });
+    // 主题标签与问题的字面重合做弱加权
+    const tb = bigrams(normalize(item.tag + item.q));
+    let overlap = 0;
+    qb.forEach(g => { if (tb.indexOf(g) >= 0) overlap++; });
+    score += overlap * 0.8;
+    if (score > bestScore) { bestScore = score; best = item; }
+  });
+  return bestScore >= 6 ? best : null;
+}
+
+/* 对话渲染 */
+const chatLog = $('#chatLog');
+function bubble(text, who) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + (who === 'me' ? 'me' : '');
+  d.innerHTML = '<div class="av ' + (who === 'me' ? 'av-me' : 'av-bot') + '"><span>' + (who === 'me' ? '我' : '邮') + '</span></div>' +
+                '<div class="bub">' + esc(text).replace(/\n/g, '<br>') + '</div>';
+  chatLog.appendChild(d);
+  chatLog.scrollTop = chatLog.scrollHeight;
+  return d;
+}
+function typing() {
+  const d = document.createElement('div');
+  d.className = 'msg';
+  d.innerHTML = '<div class="av av-bot"><span>邮</span></div><div class="bub dots"><span></span><span></span><span></span></div>';
+  chatLog.appendChild(d);
+  chatLog.scrollTop = chatLog.scrollHeight;
+  return d;
+}
+
+const FALLBACKS = [
+  '这个问题我暂时没有可靠答案。与其编一个听起来很像的，不如先给你三个方向：\n\n1. 换一种问法，比如把“怎么办”换成具体场景（“早八起不来”“期末怎么复习”）；\n2. 我可以帮你排一周作息，或者写一段群通知，切到上面两个页签试试；\n3. 涉及校历、场馆开放时间、收费这类具体数字，以学校官方通知为准，我不猜。',
+  '这条超出我现在能答的范围了。我给你留个更有用的：试试问我“时间怎么安排”“专业先学什么”“宿舍矛盾怎么处理”，这几个我能答得比较实。'
+];
+let fbIndex = 0;
+
+function answer(text) {
+  const t = normalize(text);
+  if (/^(你好|您好|hi|hello|在吗|嗨)/.test(t)) return '在的。我是邮见，能陪你聊三件事：怎么安排时间、专业该先学什么、群消息怎么写。想从哪件开始？';
+  if (/(谢谢|感谢|thx)/.test(t)) return '不客气。有需要随时喊我，问答、排表、写文案都在上面几个页签里。';
+  if (/(你是谁|你叫什么|你是什么)/.test(t)) return '我叫邮见，一个跑在浏览器里的校园生活助手。不联网也能用，你说的话不会离开这台设备。';
+  if (/(干什么|能做什么|功能|怎么用)/.test(t)) return '三件事：\n\n· 问我：学习方法、专业入门、宿舍生活、防诈骗这些\n· 作息：填起床和就寝时间，排出一周时间块\n· 文案：社团招新、活动预告、失物招领，一次给三版\n\n上面页签直接点就行。';
+  const hit = retrieve(text);
+  if (hit) return hit.a;
+  const f = FALLBACKS[fbIndex % FALLBACKS.length]; fbIndex++;
+  return f;
+}
+
+function send(text) {
+  const v = String(text || '').trim();
+  if (!v) return;
+  bubble(v, 'me');
+  const tp = typing();
+  const reply = answer(v);
+  setTimeout(() => {
+    tp.remove();
+    bubble(reply, 'bot');
+  }, Math.min(950, 380 + reply.length * 2));
+}
+
+$('#chatForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const el = $('#chatInput');
+  send(el.value);
+  el.value = '';
+});
+
+/* 快捷问题 */
+const QUICK = ['大一怎么安排时间？', '人工智能专业先学什么？', '总熬夜怎么调整？', '和室友作息冲突怎么办？', '怎么用AI不算偷懒？', '校园常见骗局有哪些？'];
+const sWrap = $('#suggest');
+QUICK.forEach(q => {
+  const b = document.createElement('button');
+  b.className = 'chip';
+  b.type = 'button';
+  b.textContent = q;
+  b.addEventListener('click', () => send(q));
+  sWrap.appendChild(b);
+});
+
+/* 开场 */
+bubble('你好，我是邮见。\n\n校园里那些“不知道问谁”的小事，可以先问我：时间怎么排、专业从哪入门、群消息怎么写。\n\n下面这些问题点一下就能问，也可以直接打字。', 'bot');
+
+/* =========================================================
+   视图二：一周作息生成
+   ========================================================= */
+const WEEK = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+
+function buildDay(idx, o) {
+  const isWork = idx < 5;
+  const hasClass = isWork && o.cls;
+  const wake = o.wake, sleep = o.sleep > o.wake ? o.sleep : o.sleep + 1440;
+  const sport = (o.sportDays > 0 && idx < o.sportDays) ? 30 : 0;
+  const fixed = 20 + (hasClass ? 20 : 30) + 40 + 25 + 40 + 20 + sport;
+  let study = Math.max(60, Math.min(o.study, sleep - wake - fixed));
+
+  const slots = [];
+  let cur = wake;
+  const push = (label, dur, type, note, eff) => {
+    if (dur <= 0) return;
+    slots.push({ t: toStr(cur), label, dur, type, note: note || '', eff: (eff == null ? dur : eff) });
+    cur += dur;
+  };
+  // 对齐到固定时刻（如 08:00 / 14:00 / 19:00），把多出来的空白标成自由块
+  const gapTo = (target, label, type, note) => {
+    if (cur < target) push(label, target - cur, type || 'free', note || '');
+  };
+  const brk = m => Math.floor(m / 45) * 10;   // 每 45 分钟配 10 分钟休息
+
+  push('起床 · 洗漱', 20, 'life', '拉开窗帘，别碰手机');
+  push('早餐', hasClass ? 20 : 30, 'life', '吃点热的，上午不困');
+  gapTo(8 * 60, '早间机动', 'free', '背单词、看通知、走到教室');
+
+  if (hasClass) {
+    push('上午课程', 200, 'class', '按教务课表走，课间先把通知处理完');
+  } else {
+    const am = Math.max(45, Math.round(study * 0.45 / 45) * 45);
+    push('上午专注段', am + brk(am), 'study', am + ' 分钟有效学习，每 45 分钟起身一次', am);
+    study -= am;
+  }
+
+  push('午餐', 40, 'life', '');
+  push('午休', 25, 'life', '趴 20 分钟，别超过半小时');
+  gapTo(14 * 60, '午后机动', 'free', '社团事务、回消息，别开始新任务');
+
+  const pm = Math.max(45, Math.round(study * 0.55 / 45) * 45);
+  push('下午专注段', pm + brk(pm), 'study', pm + ' 分钟有效学习，先啃最难的', pm);
+  study -= pm;
+
+  if (sport) push('运动', 30, 'sport', '跑步、球类、跳绳都行，出点汗');
+  else push('自由时间', 30, 'free', '散步、聊天、发呆，别刷短视频');
+
+  push('晚餐', 40, 'life', '');
+  gapTo(19 * 60, '晚间机动', 'free', '洗澡、洗衣、和家里打个电话');
+
+  const left = Math.max(0, Math.min(study, sleep - cur - 20));
+  if (left > 0) push('晚间复盘与补漏', left, 'study', '当天没懂的点，今天解决掉');
+  if (cur < sleep - 20) push('睡前整理', 20, 'life', '明天要带的东西，写三行日记');
+  slots.push({ t: toStr(Math.max(cur, sleep - 0)), label: '就寝 · 手机放到够不着的地方', dur: 0, type: 'life', note: '' });
+
+  return { day: WEEK[idx], slots, hi: idx === 0 };
+}
+
+function renderPlan() {
+  const o = {
+    wake: toMin($('#pWake').value || '06:50'),
+    sleep: toMin($('#pSleep').value || '23:00'),
+    study: Math.max(60, Math.min(420, +$('#pStudy').value || 180)),
+    cls: $('#pClass').checked,
+    sportDays: +$('#pSport').value
+  };
+  const days = WEEK.map((_, i) => buildDay(i, o));
+
+  // 汇总
+  let studyMin = 0;
+  days.forEach(d => d.slots.forEach(s => { if (s.type === 'study') studyMin += (s.eff || 0); }));
+  const awakeH = ((o.sleep > o.wake ? o.sleep : o.sleep + 1440) - o.wake) / 60;
+  $('#sumStrip').innerHTML =
+    '<div class="sum-cell"><strong>' + (studyMin / 60).toFixed(1) + 'h</strong><span>每周有效学习</span></div>' +
+    '<div class="sum-cell"><strong>' + Math.min(o.sportDays, 7) + '天</strong><span>每周运动</span></div>' +
+    '<div class="sum-cell"><strong>' + (24 - awakeH).toFixed(1) + 'h</strong><span>每日睡眠</span></div>';
+
+  // 明细
+  $('#dayList').innerHTML = days.map(d =>
+    '<div class="day' + (d.hi ? ' hi' : '') + '">' +
+      '<div class="day-h"><strong>' + d.day + '</strong><em>' +
+        (d.slots.filter(s => s.type === 'study').reduce((a, s) => a + (s.eff || 0), 0)) + ' 分钟学习</em></div>' +
+      d.slots.map(s =>
+        '<div class="slot"><time>' + s.t + '</time><i class="k ' + s.type + '"></i>' +
+        '<div class="lbl"><span>' + esc(s.label) + '</span>' +
+        (s.note ? '<small>' + esc(s.note) + '</small>' : '') + '</div></div>'
+      ).join('') +
+    '</div>'
+  ).join('');
+
+  $('#planOut').style.display = 'block';
+  $('#planOut').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+$('#btnPlan').addEventListener('click', renderPlan);
+
+/* 番茄钟 */
+let pomoLeft = 25 * 60, pomoTimer = null, pomoRunning = false;
+function paintPomo() {
+  $('#pomoClock').textContent = pad(Math.floor(pomoLeft / 60)) + ':' + pad(pomoLeft % 60);
+}
+$('#pomoGo').addEventListener('click', () => {
+  if (pomoRunning) {
+    clearInterval(pomoTimer); pomoRunning = false; $('#pomoGo').textContent = '继续';
+    return;
+  }
+  pomoRunning = true; $('#pomoGo').textContent = '暂停';
+  pomoTimer = setInterval(() => {
+    pomoLeft--;
+    if (pomoLeft <= 0) { clearInterval(pomoTimer); pomoRunning = false; pomoLeft = 0; $('#pomoGo').textContent = '再来一轮'; }
+    paintPomo();
+  }, 1000);
+});
+$('#pomoReset').addEventListener('click', () => {
+  clearInterval(pomoTimer); pomoRunning = false; pomoLeft = 25 * 60;
+  $('#pomoGo').textContent = '开始'; paintPomo();
+});
+paintPomo();
+
+/* =========================================================
+   视图三：文案工坊
+   ========================================================= */
+let scene = 'recruit', tone = 'warm';
+$$('#sceneSeg button').forEach(b => b.addEventListener('click', () => {
+  $$('#sceneSeg button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); scene = b.dataset.scene;
+}));
+$$('#toneSeg button').forEach(b => b.addEventListener('click', () => {
+  $$('#toneSeg button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on'); tone = b.dataset.tone;
+}));
+
+const EMO = { recruit: ['🎯', '✨'], event: ['📢', '🗓'], lost: ['🔍', '🙏'] };
+const HEAD = {
+  recruit: { warm: '找的就是你！', formal: '关于招募新成员的通知', lite: '在这里，遇见同频的人' },
+  event: { warm: '这活动真的别错过', formal: '活动预告', lite: '一场值得你留出时间的活动' },
+  lost: { warm: '急！帮转一下', formal: '失物招领', lite: '丢了一样东西，也丢了点安心' }
+};
+
+function genCopy() {
+  const raw = $('#kwInput').value.trim();
+  const parts = raw.split(/[，,、\s]+/).filter(Boolean);
+  const main = parts[0] || '本次活动';
+  const rest = parts.slice(1);
+  const when = rest.find(p => /月|日|周|点|号/.test(p)) || '';
+  const where = rest.find(p => /楼|馆|场|室|门口|广场|教室/.test(p)) || '';
+  const e = EMO[scene][0];
+
+  const detail = [
+    when ? '时间：' + when : '',
+    where ? '地点：' + where : '',
+    rest.filter(p => p !== when && p !== where).length ? '要点：' + rest.filter(p => p !== when && p !== where).join('、') : ''
+  ].filter(Boolean).join('\n');
+
+  const short = tone === 'formal'
+    ? '【' + main + '】' + (when ? when + '，' : '') + (where ? where + '，' : '') + '欢迎同学们关注参与。'
+    : e + ' ' + main + (when ? '｜' + when : '') + (where ? '｜' + where : '') + '，来都来了，别错过。';
+
+  const mid = tone === 'formal'
+    ? HEAD[scene].formal + '\n\n各位同学：\n为丰富校园生活，' + main + '现已启动。' + (detail ? '\n' + detail + '\n' : '') + '\n请有意向的同学按要求报名，如有疑问可联系负责人。'
+    : HEAD[scene].warm + '\n\n' + main + '来啦' + (detail ? '\n' + detail : '') + '\n\n不用纠结自己行不行，先来看看。人不来，机会是不会自己找上门的。';
+
+  const long = tone === 'lite'
+    ? HEAD[scene].lite + '\n\n关于' + main + '，想说的其实很简单：' + (detail ? '\n' + detail + '\n' : '') + '\n很多时候我们缺的不是能力，是一个开始的地方。这一次，就当给自己留个位置。'
+    : '【' + main + '】\n\n' + (detail ? detail + '\n\n' : '') + '说点实在的：这件事对你有用，才值得占用你的时间。\n' +
+      (scene === 'recruit' ? '我们在意的是你愿不愿意学，而不是你现在会多少。' : scene === 'lost' ? '捡到的同学麻烦联系一下，东西对失主可能很重要。' : '名额有限，先到先得，别等结束了再问还有没有。') +
+      '\n\n' + EMO[scene][1] + ' 有疑问直接问，看到就回。';
+
+  return [
+    { label: '短版 · 群消息', text: short },
+    { label: '中版 · 朋友圈', text: mid },
+    { label: '长版 · 正式发布', text: long }
+  ];
+}
+
+$('#btnCreate').addEventListener('click', () => {
+  const outs = genCopy();
+  $('#createList').innerHTML = outs.map((o, i) =>
+    '<div class="out"><div class="out-h"><span>' + esc(o.label) + '</span>' +
+    '<button class="copy" data-i="' + i + '">复制</button></div>' +
+    '<p>' + esc(o.text).replace(/\n/g, '<br>') + '</p></div>'
+  ).join('');
+  $$('#createList .copy').forEach(b => b.addEventListener('click', () => {
+    const txt = outs[+b.dataset.i].text;
+    const done = () => { b.textContent = '已复制'; setTimeout(() => b.textContent = '复制', 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done).catch(() => fallbackCopy(txt, done));
+    } else fallbackCopy(txt, done);
+  }));
+  $('#createOut').style.display = 'block';
+  $('#createOut').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+function fallbackCopy(txt, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); cb(); } catch (e) { alert('请手动选中复制'); }
+  ta.remove();
+}
+
+/* 初始化视图 */
+(function init() {
+  const h = (location.hash || '').replace('#', '');
+  if (['chat', 'plan', 'create', 'about'].indexOf(h) >= 0) go(h);
+})();
+</script>
+</body>
+</html>
